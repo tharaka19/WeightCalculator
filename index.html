@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weight Calculator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Weight Calculator</h1>
+    <nav>
+      <a href="#customers">Customers</a>
+      <a href="#expenses">Expenses</a>
+      <a href="#summary">Dashboard</a>
+      <a href="#preview">Preview</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Customer entry -->
+    <section id="customers">
+      <div class="section-head">
+        <h2>Customers</h2>
+        <button id="addCustomerBtn" class="btn primary">+ Add Customer</button>
+      </div>
+      <div id="customerList" class="customer-list"></div>
+    </section>
+
+    <!-- Expenses (user-defined, kept separate from customer calculations) -->
+    <section id="expenses">
+      <div class="section-head">
+        <h2>Expenses</h2>
+        <button id="addExpenseBtn" class="btn primary">+ Add Expense</button>
+      </div>
+      <div id="expenseList" class="customer-list"></div>
+      <div id="expenseErrors" class="errors"></div>
+      <div class="card-total exp-total"><div><span>Total Expenses</span><strong class="amount" id="expTotal">Rs. 0.00</strong></div></div>
+    </section>
+
+    <!-- Profit dashboard + customer summary -->
+    <section id="summary">
+      <h2>Profit Dashboard</h2>
+      <div class="dash">
+        <div id="profitCard" class="dash-card profit-card profit">
+          <span id="profitLabel">Final Profit</span>
+          <strong id="gProfit">Rs. 0.00</strong>
+          <small id="profitNote">Earnings minus expenses</small>
+        </div>
+        <div class="dash-card earn"><span>Total Earnings</span><strong id="gEarnings">Rs. 0.00</strong></div>
+        <div class="dash-card exp"><span>Total Expenses</span><strong id="gExpenses">Rs. 0.00</strong></div>
+        <div class="dash-card"><span>Total Customers</span><strong id="gCustomers">0</strong></div>
+        <div class="dash-card"><span>Total Weight (KG)</span><strong id="gWeight">0 KG</strong></div>
+      </div>
+      <h2>Customer Summary</h2>
+      <div id="summaryList" class="summary-list"></div>
+    </section>
+
+    <!-- Live preview -->
+    <section id="preview">
+      <div class="section-head">
+        <h2>Preview</h2>
+        <button id="downloadBtn" class="btn success">Download PDF</button>
+      </div>
+      <div id="message" class="message" role="alert" hidden></div>
+      <pre id="previewBox" class="report"></pre>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
