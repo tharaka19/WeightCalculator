@@ -10,6 +10,7 @@
   <header class="topbar">
     <h1>Weight Calculator</h1>
     <nav>
+      <a href="#initial">Balance</a>
       <a href="#customers">Customers</a>
       <a href="#expenses">Expenses</a>
       <a href="#summary">Dashboard</a>
@@ -18,6 +19,16 @@
   </header>
 
   <main>
+    <!-- Initial balance (starting cash, NOT income) -->
+    <section id="initial">
+      <h2>Initial Balance</h2>
+      <div class="card initial-card">
+        <label class="lbl" for="initialBalance">Starting cash in hand for the day (Rs.)</label>
+        <input id="initialBalance" type="number" min="0" step="any" inputmode="decimal" value="0" placeholder="0.00">
+        <div id="initialError" class="errors"></div>
+      </div>
+    </section>
+
     <!-- Customer entry -->
     <section id="customers">
       <div class="section-head">
@@ -47,6 +58,8 @@
           <strong id="gProfit">Rs. 0.00</strong>
           <small id="profitNote">Earnings minus expenses</small>
         </div>
+        <div class="dash-card init"><span>Initial Balance</span><strong id="gInitial">Rs. 0.00</strong></div>
+        <div id="cashCard" class="dash-card cash-pos"><span>Remaining Cash Balance</span><strong id="gRemaining">Rs. 0.00</strong></div>
         <div class="dash-card earn"><span>Total Earnings</span><strong id="gEarnings">Rs. 0.00</strong></div>
         <div class="dash-card exp"><span>Total Expenses</span><strong id="gExpenses">Rs. 0.00</strong></div>
         <div class="dash-card"><span>Total Customers</span><strong id="gCustomers">0</strong></div>

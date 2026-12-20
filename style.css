@@ -79,3 +79,13 @@ input.invalid { border-color: var(--danger); background: #fef2f2; }
 .exp-total { margin-top: 12px; background: #fff7ed; }
 .exp-total .amount { color: #c2410c; }
 .expense-item { border-left: 5px solid #f97316; }
+
+/* Initial balance & cash indicators */
+.initial-card { max-width: 420px; border-left: 5px solid var(--primary); }
+.initial-card .lbl { margin-top: 0; }
+.dash-card.init { border-left-color: var(--primary); background: #eff6ff; }
+.dash-card.init strong { color: #1d4ed8; }
+.dash-card.cash-pos { border-left-color: #10b981; background: #ecfdf5; }
+.dash-card.cash-pos strong { color: #047857; }
+.dash-card.cash-neg { border-left-color: var(--danger); background: #fef2f2; }
+.dash-card.cash-neg strong { color: #b91c1c; }

@@ -150,6 +150,15 @@ function refresh() {
   renderPreview();
 }
 
+/* ---------- Initial balance (starting capital - never counted as income/profit) ---------- */
+let initialBalance = '0';
+const initialEl = $('initialBalance');
+const fmtSigned = (n) => (n < 0 ? '- ' : '') + fmtMoney(Math.abs(n));
+function validateInitial() {
+  return initialBalance !== '' && Number.isNaN(parseValue(initialBalance))
+    ? ['Initial balance must be a number of 0 or more.'] : [];
+}
+
 /* ---------- Expenses (added dynamically, like customers) ---------- */
 let expenseItems = [];       // [{ id, name, amount }]
 const expenseListEl = $('expenseList');
@@ -207,8 +216,10 @@ function buildReport() {
   const g = grandTotals();
   const expenses = expenseItems.map((x, i) => ({ label: x.name.trim() || `Expense ${pad(i + 1)}`, amount: roundMoney(numOrZero(x.amount)) }));
   const totalExpenses = roundMoney(expenses.reduce((s, x) => s + x.amount, 0));
-  const profit = roundMoney(g.amount - totalExpenses);
-  return { date: new Date().toLocaleDateString('en-GB'), rows, customerCount: customers.length,
+  const initial = roundMoney(numOrZero(initialBalance));
+  const remainingCash = roundMoney(initial - totalExpenses);   // cash only: initial - expenses
+  const profit = g.amount;                                      // final profit = total earnings (expenses are NOT deducted; initial balance excluded)
+  return { date: new Date().toLocaleDateString('en-GB'), initial, remainingCash, rows, customerCount: customers.length,
            totalWeight: g.weight, totalEarnings: g.amount, expenses, totalExpenses,
            profit, isLoss: profit < 0, result: Math.abs(profit) };
 }
@@ -225,12 +236,15 @@ function renderSummary() {
 
   $('gCustomers').textContent = r.customerCount;
   $('gWeight').textContent = fmtWeight(r.totalWeight);
+  $('gInitial').textContent = fmtMoney(r.initial);
+  $('gRemaining').textContent = fmtSigned(r.remainingCash);
+  $('cashCard').className = `dash-card ${r.remainingCash < 0 ? 'cash-neg' : 'cash-pos'}`;
   $('gEarnings').textContent = fmtMoney(r.totalEarnings);
   $('gExpenses').textContent = fmtMoney(r.totalExpenses);
   $('expTotal').textContent = fmtMoney(r.totalExpenses);
   $('gProfit').textContent = (r.isLoss ? '- ' : '') + fmtMoney(r.result);
   $('profitLabel').textContent = r.isLoss ? 'Final Loss' : 'Final Profit';
-  $('profitNote').textContent = r.isLoss ? 'Expenses exceed earnings' : 'Earnings minus expenses';
+  $('profitNote').textContent = r.isLoss ? 'Expenses exceed earnings' : 'Equals total earnings';
   $('profitCard').className = `dash-card profit-card ${r.isLoss ? 'loss' : 'profit'}`;
 
   // Expense validation feedback
@@ -240,23 +254,25 @@ function renderSummary() {
     card.querySelector('[data-field="ename"]').classList.toggle('invalid', !x.name.trim());
     card.querySelector('[data-field="eamount"]').classList.toggle('invalid', x.amount !== '' && Number.isNaN(parseValue(x.amount)));
   });
+  initialEl.classList.toggle('invalid', validateInitial().length > 0);
+  $('initialError').innerHTML = validateInitial().map((m) => `<p>${escapeHtml(m)}</p>`).join('');
   $('expenseErrors').innerHTML = validateExpenses().map((m) => `<p>${escapeHtml(m)}</p>`).join('');
 }
 
 function renderPreview() {
   const r = buildReport();
   const line = '-'.repeat(32), dbl = '='.repeat(32);
-  let out = `WEIGHT CALCULATION & PROFIT REPORT\nDate: ${r.date}\n\nCUSTOMER DETAILS\n${dbl}\n`;
+  let out = `WEIGHT CALCULATION & PROFIT REPORT\nDate: ${r.date}\n\nINITIAL CASH BALANCE\n${fmtMoney(r.initial)}\n\nCUSTOMER DETAILS\n${dbl}\n`;
   if (r.rows.length === 0) out += '\n(No customers added)\n';
   r.rows.forEach((x) => {
     out += `\n${x.name}\n${line}\n`;
     x.bills.forEach((b, j) => { out += `Bill ${pad(j + 1)}: ${fmtWeight(b)}\n`; });
     out += `Total Weight: ${fmtWeight(x.totalWeight)}\nPrice Per KG: ${fmtMoney(x.price)}\nTotal Earnings: ${fmtMoney(x.earnings)}\n`;
   });
-  out += `\n${dbl}\nTOTAL EARNINGS\n${fmtMoney(r.totalEarnings)}\n\nEXPENSE BREAKDOWN\n${line}\n`;
+  out += `\n${dbl}\nCUSTOMER EARNINGS\n${fmtMoney(r.totalEarnings)}\n\nEXPENSE BREAKDOWN\n${line}\n`;
   if (r.expenses.length === 0) out += '(No expenses added)\n';
   r.expenses.forEach((x) => { out += `${x.label}: ${fmtMoney(x.amount)}\n`; });
-  out += `\nTOTAL EXPENSES\n${fmtMoney(r.totalExpenses)}\n\n${dbl}\n${r.isLoss ? 'FINAL LOSS' : 'FINAL PROFIT'}\n${fmtMoney(r.result)}\n`;
+  out += `\nTOTAL EXPENSES\n${fmtMoney(r.totalExpenses)}\n\nREMAINING CASH BALANCE\n${fmtSigned(r.remainingCash)}\n\n${dbl}\n${r.isLoss ? 'FINAL LOSS' : 'FINAL PROFIT'}\n${fmtMoney(r.result)}\n`;
   previewEl.textContent = out;
 }
 
@@ -274,6 +290,7 @@ function downloadPdf() {
   if (customers.length === 0) return showMessage(['Add at least one customer before downloading the PDF.']);
   const problems = [];
   customers.forEach((c, i) => validate(c).forEach((m) => problems.push(`${customerName(c, i)}: ${m}`)));
+  validateInitial().forEach((m) => problems.push(m));
   validateExpenses().forEach((m) => problems.push(m));
   if (problems.length) return showMessage(['Please fix these issues first:', ...problems]);
   if (!window.jspdf) return showMessage(['PDF library failed to load. Check your internet connection and reload.']);
@@ -303,6 +320,12 @@ function downloadPdf() {
   };
   const after = () => { y = doc.lastAutoTable.finalY + 10; };
 
+  // 0. Initial cash balance
+  section('INITIAL CASH BALANCE');
+  doc.autoTable({ ...common, startY: y,
+    body: [[{ content: 'Initial Cash Balance', styles: bold }, { content: fmtMoney(r.initial), styles: { ...bold, textColor: [29, 78, 216] } }]] });
+  after();
+
   // 1. Customer details
   section('CUSTOMER DETAILS');
   r.rows.forEach((x) => {
@@ -319,7 +342,7 @@ function downloadPdf() {
   });
 
   // 2. Total earnings
-  section('TOTAL EARNINGS');
+  section('CUSTOMER EARNINGS');
   doc.autoTable({ ...common, startY: y,
     body: [
       ['Total Customers', String(r.customerCount)],
@@ -338,13 +361,23 @@ function downloadPdf() {
     ] });
   after();
 
+  // 3b. Remaining cash balance
+  section('REMAINING CASH BALANCE');
+  const cashCol = r.remainingCash < 0 ? [185, 28, 28] : [4, 120, 87];
+  doc.autoTable({ ...common, startY: y,
+    body: [
+      ['Initial Cash Balance', fmtMoney(r.initial)],
+      ['Total Expenses', `- ${fmtMoney(r.totalExpenses)}`],
+      [{ content: 'Remaining Cash Balance', styles: { ...bold, textColor: cashCol } }, { content: fmtSigned(r.remainingCash), styles: { ...bold, textColor: cashCol } }]
+    ] });
+  after();
+
   // 4. Final result
   section(r.isLoss ? 'FINAL LOSS' : 'FINAL PROFIT');
   const col = r.isLoss ? [185, 28, 28] : [5, 150, 105];
   doc.autoTable({ ...common, startY: y,
     body: [
       ['Total Earnings', fmtMoney(r.totalEarnings)],
-      ['Total Expenses', `- ${fmtMoney(r.totalExpenses)}`],
       [{ content: r.isLoss ? 'FINAL LOSS' : 'FINAL PROFIT', styles: { ...bold, fontSize: 13, fillColor: col, textColor: 255 } },
        { content: fmtMoney(r.result), styles: { ...bold, fontSize: 13, fillColor: col, textColor: 255 } }]
     ] });
@@ -382,6 +415,9 @@ listEl.addEventListener('input', (e) => {
   hideMessage();
   refresh();
 });
+
+// Initial balance input
+initialEl.addEventListener('input', () => { initialBalance = initialEl.value; hideMessage(); refresh(); });
 
 // Expenses: add / remove / edit
 $('addExpenseBtn').addEventListener('click', addExpense);
